@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eef3f4">
+  <meta name="description" content="Profile neural networks, compare runtimes, and validate ONNX exports on your machine.">
+  <title>TinyModel Lab</title>
+  <link rel="stylesheet" href="/assets/lab.css">
+  <script type="module" src="/assets/lab.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">Skip to workspace</a>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>TinyModel Lab</div>
+    <span id="host" class="host"></span>
+  </header>
+
+  <div class="frame">
+    <aside class="sidebar" aria-label="Model and input settings">
+      <div class="model-catalog">
+        <h2>Models</h2>
+        <div id="model-list" class="model-list" aria-label="Registered models"></div>
+      </div>
+      <div class="mobile-catalog">
+        <label for="model-select">Model</label>
+        <select id="model-select" disabled></select>
+      </div>
+      <form id="input-form" class="input-form">
+        <fieldset id="input-settings" disabled>
+          <legend>Input settings</legend>
+          <div class="input-fields">
+            <label for="batch">Batch size<input id="batch" type="number" min="1" max="16" value="1" required></label>
+            <label for="seed">Seed<input id="seed" type="number" min="0" max="4294967295" value="42" required></label>
+          </div>
+        </fieldset>
+      </form>
+      <details class="host-details">
+        <summary>Runtime details</summary>
+        <dl id="hardware" class="fact-list"></dl>
+      </details>
+    </aside>
+
+    <main id="workspace" class="sheet" tabindex="-1">
+      <div class="page-head">
+        <div>
+          <h1 id="model-title">Model workbench</h1>
+          <p id="model-description" class="muted"></p>
+        </div>
+        <button id="quick-benchmark" class="button primary" type="button" disabled>Run benchmark</button>
+      </div>
+
+      <nav class="tabs" aria-label="Workbench views">
+        <a href="#profile" aria-current="page">Profile</a>
+        <a href="#benchmark">Benchmark</a>
+        <a href="#export">ONNX export</a>
+      </nav>
+
+      <div id="connection" class="notice" role="status" hidden></div>
+      <noscript><p class="notice">Enable JavaScript to run the workbench.</p></noscript>
+
+      <section id="profile-view" class="view" aria-label="Model profile">
+        <dl id="profile-metrics" class="metrics" aria-label="Model metrics"></dl>
+        <div class="profile-grid">
+          <section class="panel" aria-labelledby="compute-title">
+            <div class="panel-head"><h2 id="compute-title">Compute by layer</h2><span class="muted small">Share of estimated MACs</span></div>
+            <div id="compute"></div>
+          </section>
+          <section class="panel" aria-labelledby="input-title">
+            <div class="panel-head"><h2 id="input-title">Profile input</h2></div>
+            <dl id="profile-input" class="fact-list"></dl>
+          </section>
+        </div>
+        <section class="layer-panel" aria-labelledby="layers-title">
+          <div class="section-head">
+            <div><h2 id="layers-title">Layers</h2><p id="layer-count" class="muted small"></p></div>
+            <label for="layer-filter" class="sr-only">Filter layers</label>
+            <input id="layer-filter" class="table-filter" type="search" placeholder="Filter layers" disabled>
+          </div>
+          <div class="table-scroll" role="region" aria-label="Layer measurements" tabindex="0">
+            <table class="layer-table" role="table">
+              <thead role="rowgroup"><tr role="row"><th scope="col">Layer</th><th scope="col">Output shape</th><th scope="col" class="number">Parameters</th><th scope="col" class="number">MACs</th><th scope="col" class="number">Sparsity</th></tr></thead>
+              <tbody id="layers" role="rowgroup"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="benchmark-view" class="view" aria-label="Benchmark" hidden>
+        <details id="benchmark-options" class="panel benchmark-options" open>
+          <summary>Benchmark settings</summary>
+          <form id="benchmark-form" class="form-panel">
+            <fieldset id="benchmark-settings" class="benchmark-fields" disabled>
+              <legend class="sr-only">Benchmark settings</legend>
+              <label for="mode">Run type<select id="mode"><option value="compare">Compare runtimes</option><option value="pytorch">PyTorch only</option></select></label>
+              <label for="device">Device<select id="device" aria-describedby="device-hint"></select></label>
+              <label for="warmup">Warm-up runs<input id="warmup" type="number" min="0" max="50" value="5" required></label>
+              <label for="runs">Timed runs<input id="runs" type="number" min="1" max="200" value="30" required></label>
+              <button id="run-benchmark" type="submit" class="button primary">Run benchmark</button>
+            </fieldset>
+            <p id="device-hint" class="muted small">Runtime comparisons use CPU and the same input tensor.</p>
+          </form>
+        </details>
+        <p id="run-status" class="notice" role="status" hidden></p>
+        <div id="benchmark-results" class="results"></div>
+      </section>
+
+      <section id="export-view" class="view" aria-label="ONNX export" hidden>
+        <div class="panel export-grid">
+          <form id="export-form" class="form-panel">
+            <div class="panel-head"><h2>Export settings</h2></div>
+            <fieldset id="export-settings" class="export-fields" disabled>
+              <legend class="sr-only">Export settings</legend>
+              <label for="opset">Operator set<select id="opset"><option>17</option><option selected>18</option><option>19</option><option>20</option></select></label>
+              <label class="checkbox" for="dynamic"><input id="dynamic" type="checkbox" checked>Dynamic batch size</label>
+              <button id="run-export" type="submit" class="button primary">Validate and export</button>
+            </fieldset>
+          </form>
+          <section class="export-artifact" aria-labelledby="artifact-title">
+            <div class="panel-head"><h2 id="artifact-title">ONNX artifact</h2></div>
+            <div id="export-result"></div>
+          </section>
+        </div>
+        <p id="export-status" class="notice" role="status" hidden></p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

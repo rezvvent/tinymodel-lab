@@ -32,6 +32,8 @@ class BenchmarkRunner:
         num_benchmark_runs: int = 50,
         device: torch.device | str | None = None,
         eval_dataloader: DataLoader | None = None,
+        *,
+        input_tensor: torch.Tensor | None = None,
     ) -> BenchmarkReport:
         """Run benchmark on PyTorch model wrapper."""
         target_device = (
@@ -43,7 +45,11 @@ class BenchmarkRunner:
 
         # Measure load/init overhead
         t0_load = time.perf_counter_ns()
-        dummy_input = model_wrapper.get_dummy_input(batch_size=batch_size, device=target_device)
+        dummy_input = (
+            input_tensor.to(target_device)
+            if input_tensor is not None
+            else model_wrapper.get_dummy_input(batch_size=batch_size, device=target_device)
+        )
         synchronize_device(target_device)
         load_time_ms = (time.perf_counter_ns() - t0_load) / 1e6
 
@@ -147,12 +153,18 @@ class BenchmarkRunner:
         num_warmup_runs: int = 10,
         num_benchmark_runs: int = 50,
         eval_dataloader: DataLoader | None = None,
+        *,
+        input_tensor: torch.Tensor | None = None,
     ) -> BenchmarkReport:
         """Run benchmark on ONNX Runtime model."""
         target_model_id = model_id or onnx_wrapper.model_path.stem
 
-        # Generate dummy input matching input_shape
-        dummy_input = np.random.randn(batch_size, *input_shape).astype(np.float32)
+        # A supplied tensor preserves dtype and gives both runtimes the same inputs.
+        dummy_input = (
+            input_tensor.detach().cpu().numpy()
+            if input_tensor is not None
+            else np.random.randn(batch_size, *input_shape).astype(np.float32)
+        )
 
         # Warm-up phase
         for _ in range(num_warmup_runs):

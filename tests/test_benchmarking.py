@@ -1,10 +1,14 @@
 """Unit tests for BenchmarkRunner, BenchmarkComparison, and evaluation metrics."""
 
+import numpy as np
+import torch
+
 from tinymodel.benchmarking.hardware import HardwareInfo
 from tinymodel.benchmarking.metrics import BenchmarkComparison
 from tinymodel.benchmarking.runner import BenchmarkRunner
 from tinymodel.evaluation.metrics import evaluate_classifier
 from tinymodel.exporters.onnx import ONNXExporter, ONNXModelWrapper
+from tinymodel.models.registry import default_registry
 
 
 def test_hardware_info_capture():
@@ -95,6 +99,39 @@ def test_fair_benchmark_comparison(tmp_path, tiny_convnet):
     assert comparison.compression_ratio > 0
     assert comparison.speedup_ratio > 0
     assert comparison.throughput_gain_ratio > 0
+
+
+def test_benchmark_reuses_integer_inputs(tmp_path, monkeypatch):
+    model = default_registry.get("mini_transformer_text")
+    tokens = model.get_dummy_input(batch_size=2)
+    assert tokens.dtype == torch.int64
+    path = tmp_path / "text.onnx"
+    ONNXExporter().export(model, path, batch_size=2)
+    runtime = ONNXModelWrapper(path)
+    runner = BenchmarkRunner()
+    settings = {"batch_size": 2, "num_warmup_runs": 0, "num_benchmark_runs": 2, "input_tensor": tokens}
+
+    torch_inputs = []
+    with model.module.register_forward_pre_hook(lambda module, args: torch_inputs.append(args[0])):
+        runner.benchmark_pytorch(model, device="cpu", **settings)
+
+    onnx_inputs = []
+    forward = runtime.forward
+
+    def record_forward(tensor):
+        onnx_inputs.append(tensor)
+        return forward(tensor)
+
+    monkeypatch.setattr(runtime, "forward", record_forward)
+    runner.benchmark_onnx(runtime, input_shape=model.metadata.input_shape, **settings)
+
+    assert len(torch_inputs) >= 2
+    assert len(onnx_inputs) == 2
+    for actual in torch_inputs[-2:]:
+        torch.testing.assert_close(actual, tokens)
+    for actual in onnx_inputs:
+        assert actual.dtype == np.int64
+        np.testing.assert_array_equal(actual, tokens.numpy())
 
 
 def test_unfair_benchmark_comparison_detection(tiny_convnet):

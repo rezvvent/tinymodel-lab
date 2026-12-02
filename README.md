@@ -1,195 +1,84 @@
-# TinyModel Lab 🔬⚡
+# TinyModel Lab
 
-[![Python 3.12](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
-[![PyTorch 2.x](https://img.shields.io/badge/PyTorch-2.x-EE4C2C.svg?logo=pytorch&logoColor=white)](https://pytorch.org/)
-[![ONNX Runtime](https://img.shields.io/badge/ONNX_Runtime-1.31-005CED.svg?logo=onnx&logoColor=white)](https://onnxruntime.ai/)
-[![Tests](https://img.shields.io/badge/tests-26%20passed-brightgreen.svg)]()
-[![Coverage](https://img.shields.io/badge/coverage-88%25-green.svg)]()
-[![Code Style: Ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-yellow.svg)](LICENSE)
+Profile neural networks, compare inference runtimes, and validate ONNX exports on your machine.
 
-**TinyModel Lab** is a high-performance, open-source platform for neural network model profiling, compression, optimization, and reproducible benchmarking. Built on top of PyTorch, ONNX Runtime, and FastAPI, it empowers ML and MLOps engineers to systematically measure, optimize, and deploy efficient deep learning models.
-
-> **Zero Synthetic Placating:** All benchmarks, profiling metrics, and latency numbers are obtained through real model execution, device synchronization, and statistical aggregation—never fabricated or mocked.
-
----
-
-## 🏗 Architecture (Phase 1 — Core MVP)
-
-```text
-tinymodel-lab/
-├── tinymodel/                   # Standalone Core ML Optimization Library (Zero web-dependency)
-│   ├── models/                  # Architecture wrappers & thread-safe ModelRegistry
-│   │   ├── base.py              # ModelMetadata, ModelWrapper, TaskType, OptimizationType
-│   │   ├── builtin.py           # ResNet-18, MobileNetV3, TinyConvNet, SimpleMLP, MiniTransformer
-│   │   └── registry.py          # Model discovery and safe weights loading (weights_only=True)
-│   ├── profiling/               # Architectural & structural profiling engine
-│   │   └── profiler.py          # Exact parameters, layer breakdown, sparsity & MACs/FLOPs
-│   ├── exporters/               # Model serialization & graph exporters
-│   │   └── onnx.py              # ONNX export, checker, and ONNX Runtime inference
-│   ├── benchmarking/            # Reproducible performance measurement engine
-│   │   ├── hardware.py          # OS, CPU, RAM, CUDA, and MPS runtime snapshot
-│   │   ├── metrics.py           # BenchmarkReport & fair comparison validation
-│   │   └── runner.py            # Latency (p50-p99), throughput & peak memory runner
-│   ├── evaluation/              # Model quality metrics (Accuracy, Top-5, Macro/Weighted F1)
-│   ├── datasets/                # Deterministic synthetic & vision loaders
-│   ├── utils/                   # Device synchronization, formatting, seeds, structured logging
-│   └── cli.py                   # Typer & Rich CLI interface
-├── examples/                    # End-to-end runnable scripts
-│   └── quickstart_resnet18.py   # ResNet-18 profiling, export, and benchmarking
-├── tests/                       # Complete PyTest suite (Unit, Integration, CLI)
-├── configs/                     # Optimization configurations
-├── pyproject.toml               # Modern build configuration with Hatchling & uv
-├── uv.lock                      # Deterministic dependency lockfile
-├── Makefile                     # Developer automation commands
-├── LICENSE                      # Apache 2.0
-└── README.md
-```
-
----
-
-## ✨ Features Implemented (Phase 1)
-
-1. **Thread-Safe ModelRegistry & Safe Deserialization**:
-   - Out-of-the-box support for `resnet18`, `mobilenet_v3_small`, `tiny_convnet`, `simple_mlp`, and `mini_transformer_text`.
-   - Explicit `weights_only=True` checkpoint loading to prevent remote code execution vulnerabilities from untrusted pickles.
-   - Fine-grained optimization support inspection per architecture.
-2. **Deep Architecture Profiler**:
-   - Total, trainable, and frozen parameter accounting.
-   - Exact memory footprint (weights vs buffers in MB).
-   - Hook-based operator counter estimating MACs and FLOPs for Conv2d and Linear layers ($1\text{ MAC} = 2\text{ FLOPs}$).
-   - Global and layer-by-layer logical sparsity detection.
-3. **Robust ONNX Exporter & ONNX Runtime Inference**:
-   - Graph validation with `onnx.checker.check_model`.
-   - Dynamic batch axis support (`batch_size`).
-   - Automated numerical parity verification asserting maximum absolute difference against native PyTorch inference.
-4. **Reproducible Benchmarking Engine**:
-   - Hardware and environment snapshot (OS, kernel, CPU model, physical/logical cores, thread count `torch.get_num_threads()`, RAM, CUDA/MPS).
-   - Mandatory device synchronization (`torch.cuda.synchronize()` on CUDA, `torch.mps.synchronize()` on Apple Silicon).
-   - Multi-run statistical latency analysis (p50, p90, p95, p99, mean, std, min, max).
-   - Real throughput (samples/sec) and peak memory tracking.
-   - **Fair Comparison Validation**: Flags discrepancies if baseline and candidate runs differ in batch size, input shape, or hardware device.
-5. **Modern CLI with Rich Output**:
-   - `tinymodel list-models`: Catalog of registered architectures.
-   - `tinymodel hardware`: Host environment and accelerator details.
-   - `tinymodel profile`: Formatted architecture profile with optional layer-by-layer breakdown.
-   - `tinymodel export-onnx`: ONNX export with parity check.
-   - `tinymodel benchmark`: Reproducible benchmark runner.
-   - `tinymodel compare`: Fair comparison between baseline and optimized models.
-
----
-
-## 🚀 Quickstart
-
-### 1. Installation
-
-Manage dependencies cleanly using `uv`:
+## Browser workbench
 
 ```bash
-# Clone the repository
-git clone https://github.com/rezvvent/tinymodel-lab.git
-cd tinymodel-lab
-
-# Install dependencies into virtual environment
-uv sync
+uv sync --locked --extra web
+uv run --locked --extra web tinymodel serve
 ```
 
-### 2. Run the ResNet-18 End-to-End Demo
+Open [127.0.0.1:8780](http://127.0.0.1:8780). Select an architecture, then set the batch size and weight seed. The same selection follows you through all three views.
+
+| View | What you can do |
+| --- | --- |
+| Profile | Inspect parameter counts, tensor memory, sparsity, output shapes, and estimated Conv2d and Linear MACs. Select a compute bar to jump to its layer. |
+| Benchmark | Measure PyTorch latency on CPU or an available accelerator. On CPU, compare PyTorch and ONNX Runtime with the same weights and input tensor. Download the run reports and raw latencies as JSON. |
+| ONNX export | Choose an opset and batch mode, check numerical parity, and download the graph. |
+
+The registry includes ResNet-18, MobileNetV3-Small, TinyConvNet, SimpleMLP, and MiniTransformer-Text. The browser uses reproducibly initialized weights and synthetic input tensors. Latencies come from timed inference. Accuracy requires a separate evaluation dataset.
+
+The web server listens on loopback. Run reports and the latest ONNX download are held in the browser until reload. [Design system](DESIGN.md) · [Interactive design preview](design-preview.html)
+
+## Command line
+
+The Python library and CLI also install independently of the web extra.
 
 ```bash
+uv sync --locked
+uv run tinymodel list-models
+uv run tinymodel hardware
+uv run tinymodel profile --model resnet18 --details
 uv run python examples/quickstart_resnet18.py
 ```
 
-### 3. CLI Usage Examples
+To record a pair of reports, use the same model, device, input shape, and batch size.
 
 ```bash
-# View current host environment and accelerator support
-uv run tinymodel hardware
-
-# List all supported models
-uv run tinymodel list-models
-
-# Profile ResNet-18 architecture with full layer breakdown
-uv run tinymodel profile --model resnet18 --details
-
-# Export ResNet-18 to ONNX
 uv run tinymodel export-onnx --model resnet18 --output artifacts/resnet18.onnx
-
-# Benchmark PyTorch baseline ResNet-18
-uv run tinymodel benchmark --model resnet18 --warmup 10 --runs 30 --json-out artifacts/pt_bench.json
-
-# Benchmark exported ONNX model
-uv run tinymodel benchmark --onnx artifacts/resnet18.onnx --warmup 10 --runs 30 --json-out artifacts/onnx_bench.json
-
-# Compare baseline against ONNX
-uv run tinymodel compare --baseline artifacts/pt_bench.json --optimized artifacts/onnx_bench.json
+uv run tinymodel benchmark --model resnet18 --warmup 10 --runs 30 --json-out artifacts/pytorch.json
+uv run tinymodel benchmark --onnx artifacts/resnet18.onnx --warmup 10 --runs 30 --json-out artifacts/onnx.json
+uv run tinymodel compare --baseline artifacts/pytorch.json --optimized artifacts/onnx.json
 ```
 
----
+The browser comparison exports the very same initialized model used for the PyTorch run. Use it when you need both runtimes measured together with one input tensor.
 
-## 📊 Real Benchmark Results (ResNet-18 on Apple Silicon CPU)
+## Reading the results
 
-*Host: Apple M-series (8 cores, Darwin 25.6.0, Python 3.12.5, PyTorch 2.14.1, ONNX Runtime 1.31.0)*
+- **Latency** is reported in milliseconds per batch. Warm-up passes are excluded from the distribution. p50 is the median, and p95 describes the tail.
+- **Throughput** divides the batch size by mean latency. Run reports carry the input shape, warm-up and timed counts, and the hardware and library versions.
+- **Memory** is observed process RSS for CPU and MPS runs. CUDA runs use peak allocated CUDA memory. The profile's model tensor size counts parameters and buffers separately from runtime memory.
+- **Parity** measures the maximum absolute difference between ONNX Runtime and PyTorch outputs for the export verification input. The exporter checks the graph and applies a tolerance of `1e-4`.
 
-| Metric | PyTorch FP32 Baseline | ONNX Runtime FP32 | Delta / Ratio |
-|---|---|---|---|
-| **Parameters** | 11,689,512 | - (Graph Encapsulated) | - |
-| **Model Size** | 44.59 MB | 44.57 MB | 1.00x |
-| **MACs / FLOPs** | 1.81 G / 3.63 G | 1.81 G / 3.63 G | - |
-| **Latency (p50)** | **11.22 ms** | **14.95 ms** | 0.75x speedup |
-| **Throughput** | 89.1 samples/s | 66.8 samples/s | 0.74x |
-| **Numerical Parity** | Reference | **Max Abs Err: 1.67e-06** | Pass |
+### Recorded ResNet-18 run
 
-> **ML Engineering Note**: On CPU without architecture-specific graph kernels or INT8 quantization, FP32 ONNX Runtime CPUExecutionProvider can exhibit slightly higher overhead than native PyTorch with optimized GEMM threads for certain network topologies. TinyModel Lab accurately captures and documents these real-world performance characteristics.
+This FP32 run was recorded on an 8-core Apple Silicon CPU using Python 3.12.5, PyTorch 2.14.1, and ONNX Runtime 1.31.0.
 
----
+| Metric | PyTorch | ONNX Runtime |
+| --- | ---: | ---: |
+| Model size | 44.59 MiB | 44.57 MiB |
+| p50 latency | 11.22 ms | 14.95 ms |
+| Throughput | 89.1 samples/s | 66.8 samples/s |
+| Maximum absolute error | Reference | 1.67e-06 |
 
-## 🧪 Testing and Quality Assurance
+## Project layout
 
-The test suite covers model registration, profiling math, ONNX export parity, benchmark reproducibility, and CLI commands.
+| Path | Responsibility |
+| --- | --- |
+| [`tinymodel/models`](tinymodel/models) | Architecture registry and model wrappers |
+| [`tinymodel/profiling`](tinymodel/profiling) | Parameters, sparsity, output shapes, and estimated compute |
+| [`tinymodel/benchmarking`](tinymodel/benchmarking) | Hardware capture, timed inference, and report comparison |
+| [`tinymodel/exporters`](tinymodel/exporters) | Graph export, checking, and ONNX Runtime execution |
+| [`tinymodel/web`](tinymodel/web) | Optional FastAPI workbench and local browser assets |
 
 ```bash
-# Run tests with coverage
-uv run pytest -v --cov=tinymodel
-
-# Run code style and linter
 uv run ruff check .
+uv run pytest --cov=tinymodel
 ```
 
----
+The core test suite covers model registration, structural profiling, inference timing, numerical parity, and the CLI. Quantization, pruning, and distillation are future work.
 
-## 🗺 Implementation Roadmap
+## License
 
-- [x] **Phase 1: Core MVP**
-  - [x] Project setup with `uv` & `pyproject.toml`
-  - [x] ModelRegistry with safe deserialization
-  - [x] ResNet18, MobileNetV3, TinyConvNet, SimpleMLP, MiniTransformer
-  - [x] Structural profiler (params, memory, sparsity, FLOPs)
-  - [x] ONNX exporter & numerical parity checker
-  - [x] Benchmarking engine with device sync and fair comparison validation
-  - [x] Typer CLI
-  - [x] 100% passing tests with 88% code coverage
-- [ ] **Phase 2: Compression Engine**
-  - [ ] Dynamic Quantization (Linear layers on CPU)
-  - [ ] Static Post-Training Quantization (Calibration dataset, observers)
-  - [ ] Static ONNX Quantization (Calibration data reader, INT8 inference)
-  - [ ] Global & Layer-wise L1 Unstructured Pruning
-  - [ ] Structured Channel Pruning with shape propagation
-  - [ ] Fine-tuning post-pruning
-- [ ] **Phase 3: Advanced ML & Optimization**
-  - [ ] Knowledge Distillation ($L = \alpha L_{CE} + (1-\alpha)T^2L_{KL}$)
-  - [ ] AutoOptimizer with Optuna multi-objective search
-  - [ ] Pareto Frontier analysis (Accuracy vs Latency vs Size)
-  - [ ] MLflow experiment tracking
-- [ ] **Phase 4: Production Platform**
-  - [ ] FastAPI backend with background task queue (Celery + Redis)
-  - [ ] PostgreSQL persistence
-  - [ ] React + TypeScript dashboard with Recharts visualizations
-  - [ ] Docker Compose deployment
-  - [ ] End-to-end integration tests
-
----
-
-## 📄 License
-
-Licensed under the [Apache License, Version 2.0](LICENSE).
+[Apache License 2.0](LICENSE)

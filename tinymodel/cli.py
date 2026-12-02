@@ -239,5 +239,21 @@ def compare(
         console.print(f"[green]Comparison saved to:[/green] {json_out}")
 
 
+@app.command("serve")
+def serve(port: int = typer.Option(8780, "--port", min=1, max=65535)) -> None:
+    """Start the local browser workbench."""
+    try:
+        import uvicorn
+
+        from tinymodel.web import create_app
+    except ModuleNotFoundError as error:
+        if error.name not in {"fastapi", "uvicorn"}:
+            raise
+        console.print("Install the web extra with: uv sync --extra web")
+        raise typer.Exit(1) from error
+
+    uvicorn.run(create_app(), host="127.0.0.1", port=port)
+
+
 if __name__ == "__main__":
     app()

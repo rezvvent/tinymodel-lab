@@ -1,0 +1,59 @@
+{
+  "source": "tinymodel/web/static/lab.css",
+  "style": "Framed Sheet",
+  "seed": 441802,
+  "color": {
+    "ground": "#eef3f4",
+    "surface": "#ffffff",
+    "raised": "#f5f7f8",
+    "active": "#e2e8e9",
+    "border": "#e3e8ea",
+    "rule": "#edf0f1",
+    "control": "#8a969a",
+    "text": "#15191b",
+    "muted": "#545d61",
+    "accent": "#1b6c80",
+    "secondary-series": "#667379",
+    "track": "#edf1f2",
+    "primary": "#202729",
+    "primary-hover": "#374246",
+    "on-primary": "#ffffff",
+    "positive": "#196447",
+    "warning": "#80501a",
+    "negative": "#a22337",
+    "error-ground": "#fff3f4"
+  },
+  "type": {
+    "font": "\"IBM Plex Sans\", system-ui, sans-serif",
+    "mono": "\"IBM Plex Mono\", ui-monospace, monospace",
+    "fs-title": "28px",
+    "fs-section": "17px",
+    "fs-body": "14px",
+    "fs-small": "12px",
+    "fs-value": "25px",
+    "fs-lead": "32px"
+  },
+  "space": {
+    "gap": "24px",
+    "pad": "24px",
+    "sidebar": "228px",
+    "sheet-inset": "8px",
+    "topbar": "48px",
+    "control-height": "36px",
+    "touch-height": "44px"
+  },
+  "radius": {
+    "radius-sheet": "16px",
+    "radius-panel": "8px",
+    "radius-control": "6px"
+  },
+  "motion": {
+    "press-time": "120ms",
+    "hover-time": "160ms",
+    "ease-out": "cubic-bezier(0.23, 1, 0.32, 1)"
+  },
+  "breakpoints": {
+    "tablet": "980px",
+    "phone": "640px"
+  }
+}

@@ -1,6 +1,7 @@
 """Quickstart Example: Profiling, Exporting, and Benchmarking ResNet-18 with TinyModel Lab."""
 
 from pathlib import Path
+
 from rich.console import Console
 from rich.panel import Panel
 
